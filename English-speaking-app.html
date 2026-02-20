@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoxLife — Speak & Survive!</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap');
+:root{--sky:#1a1a2e;--card:#16213e;--panel:#0f3460;--yellow:#f5a623;--green:#4ecb71;--red:#e74c6b;--blue:#4fc3f7;--purple:#b388ff;--orange:#ff8a65;--white:#f0f4ff;--muted:rgba(240,244,255,0.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--sky);font-family:'Nunito',sans-serif;color:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;position:relative;overflow:hidden}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.star{position:absolute;border-radius:50%;background:white;animation:twinkle var(--d) ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.1;transform:scale(.8)}to{opacity:.8;transform:scale(1.2)}}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:680px;padding:20px;position:relative;z-index:1;animation:popIn .4s cubic-bezier(.34,1.56,.64,1) forwards}
+.screen.active{display:flex}
+@keyframes popIn{from{opacity:0;transform:scale(.85) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.game-logo{font-family:'Fredoka One',cursive;font-size:clamp(52px,12vw,80px);background:linear-gradient(135deg,var(--yellow) 0%,var(--orange) 40%,var(--red) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-align:center;line-height:1;filter:drop-shadow(0 4px 24px rgba(245,166,35,.4));margin-bottom:8px}
+.game-tagline{font-size:clamp(14px,3vw,18px);color:var(--muted);text-align:center;margin-bottom:28px;font-weight:600}
+.city-row{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap;justify-content:center}
+.city-pill{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);border-radius:50px;padding:8px 18px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;transition:all .2s}
+.city-pill:hover,.city-pill.selected{background:rgba(79,195,247,.15);border-color:var(--blue);color:var(--blue);transform:scale(1.05)}
+.city-pill.locked{opacity:.35;cursor:not-allowed}
+.how-box{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:rgba(255,255,255,.05);border-radius:20px;padding:20px;width:100%;max-width:460px;margin-bottom:28px}
+.big-btn{font-family:'Fredoka One',cursive;font-size:22px;padding:18px 52px;border-radius:60px;border:none;cursor:pointer;transition:all .2s;letter-spacing:.03em;display:inline-flex;align-items:center;gap:10px;position:relative}
+.big-btn::after{content:'';position:absolute;bottom:-4px;left:6px;right:6px;height:6px;border-radius:0 0 60px 60px;background:rgba(0,0,0,.3);filter:blur(4px)}
+.big-btn:hover{transform:translateY(-3px)}
+.big-btn:active{transform:translateY(1px)}
+.btn-play{background:linear-gradient(135deg,var(--green) 0%,#2eb84a 100%);color:#fff;box-shadow:0 6px 0 #1a8c33,0 12px 24px rgba(78,203,113,.35)}
+.btn-play:hover{box-shadow:0 8px 0 #1a8c33,0 16px 32px rgba(78,203,113,.4)}
+.btn-yellow{background:linear-gradient(135deg,var(--yellow) 0%,#e08a00 100%);color:#fff;box-shadow:0 6px 0 #a85e00,0 12px 24px rgba(245,166,35,.35)}
+.btn-red{background:linear-gradient(135deg,var(--red) 0%,#c0294d 100%);color:#fff;box-shadow:0 6px 0 #8e1e38,0 12px 24px rgba(231,76,107,.35)}
+.stats-bar{display:flex;gap:10px;width:100%;max-width:680px;padding:10px 16px;background:rgba(255,255,255,.05);border-radius:20px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.stat-chip{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;padding:5px 12px;background:rgba(255,255,255,.08);border-radius:30px}
+.char-scene{background:linear-gradient(145deg,var(--card),var(--panel));border-radius:24px;padding:24px 24px 18px;width:100%;position:relative;border:2px solid rgba(255,255,255,.08);box-shadow:0 16px 48px rgba(0,0,0,.4);margin-bottom:14px}
+.scene-location{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.char-row{display:flex;gap:14px;align-items:flex-end;margin-bottom:14px}
+.char-emoji-big{font-size:64px;line-height:1;flex-shrink:0;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4));animation:charBob 2.5s ease-in-out infinite}
+@keyframes charBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.char-info{flex:1}
+.char-name-tag{font-family:'Fredoka One',cursive;font-size:20px;color:var(--white);margin-bottom:2px}
+.char-job-tag{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.mood-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700}
+.mood-happy{background:rgba(78,203,113,.2);color:var(--green);border:1.5px solid rgba(78,203,113,.3)}
+.mood-neutral{background:rgba(79,195,247,.2);color:var(--blue);border:1.5px solid rgba(79,195,247,.3)}
+.mood-suspicious{background:rgba(245,166,35,.2);color:var(--yellow);border:1.5px solid rgba(245,166,35,.3)}
+.mood-angry{background:rgba(231,76,107,.2);color:var(--red);border:1.5px solid rgba(231,76,107,.3)}
+.speech-bubble{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.15);border-radius:18px 18px 18px 6px;padding:14px 18px;font-size:14px;line-height:1.6;color:var(--white);font-weight:600}
+.choices-area{display:flex;flex-direction:column;gap:9px;width:100%;margin-bottom:14px}
+.choice-btn{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);border-radius:16px;padding:13px 18px;font-size:13px;font-weight:700;color:var(--white);cursor:pointer;text-align:left;transition:all .2s;display:flex;align-items:center;gap:10px;line-height:1.4;font-family:'Nunito',sans-serif}
+.choice-btn:hover{background:rgba(79,195,247,.15);border-color:var(--blue);transform:translateX(5px)}
+.choice-btn.correct{background:rgba(78,203,113,.2);border-color:var(--green);animation:correctPop .4s cubic-bezier(.34,1.56,.64,1)}
+.choice-btn.wrong{background:rgba(231,76,107,.2);border-color:var(--red);animation:shake .4s ease}
+.choice-btn.disabled{pointer-events:none;opacity:.45}
+@keyframes correctPop{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.choice-letter{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0}
+.voice-area{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin-bottom:10px}
+.mic-big{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--red) 0%,#c0294d 100%);border:none;cursor:pointer;font-size:32px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 #8e1e38,0 12px 32px rgba(231,76,107,.4);transition:all .2s;position:relative}
+.mic-big::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(231,76,107,.3);animation:micRing 2s ease infinite}
+@keyframes micRing{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.5);opacity:0}}
+.mic-big:hover{transform:scale(1.06) translateY(-3px)}
+.mic-big.listening{background:linear-gradient(135deg,var(--green) 0%,#2eb84a 100%);box-shadow:0 6px 0 #1a8c33,0 12px 32px rgba(78,203,113,.5);animation:micPulse .8s ease-in-out infinite}
+@keyframes micPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.voice-hint{font-size:12px;color:var(--muted);font-weight:700;text-align:center}
+.voice-transcript{background:rgba(79,195,247,.1);border:1.5px solid rgba(79,195,247,.2);border-radius:14px;padding:10px 16px;font-size:13px;font-weight:600;color:var(--blue);text-align:center;min-height:40px;width:100%;max-width:380px;display:flex;align-items:center;justify-content:center;font-style:italic}
+.score-reveal{display:none;flex-direction:column;align-items:center;gap:8px;width:100%;padding:18px;background:rgba(255,255,255,.04);border-radius:20px;border:2px solid rgba(255,255,255,.08);animation:popIn .4s cubic-bezier(.34,1.56,.64,1)}
+.score-reveal.show{display:flex}
+.score-big{font-family:'Fredoka One',cursive;font-size:56px;line-height:1}
+.score-label{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.consequence-box{padding:12px 18px;border-radius:14px;font-size:13px;font-weight:700;text-align:center;width:100%;line-height:1.5}
+.con-good{background:rgba(78,203,113,.15);border:1.5px solid rgba(78,203,113,.3);color:var(--green)}
+.con-ok{background:rgba(245,166,35,.15);border:1.5px solid rgba(245,166,35,.3);color:var(--yellow)}
+.con-bad{background:rgba(231,76,107,.15);border:1.5px solid rgba(231,76,107,.3);color:var(--red)}
+.progress-dots{display:flex;gap:7px;margin-bottom:10px}
+.pdot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.15);transition:all .3s}
+.pdot.done{background:var(--green);box-shadow:0 0 8px rgba(78,203,113,.5)}
+.pdot.current{background:var(--yellow);box-shadow:0 0 8px rgba(245,166,35,.6);animation:dotPulse 1s ease infinite}
+.pdot.fail{background:var(--red)}
+@keyframes dotPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+.end-card{background:linear-gradient(145deg,var(--card),var(--panel));border-radius:28px;padding:36px 28px;text-align:center;width:100%;border:2px solid rgba(255,255,255,.1);box-shadow:0 24px 64px rgba(0,0,0,.4)}
+.trophy-big{font-size:72px;margin-bottom:10px;animation:tropBounce 1s cubic-bezier(.34,1.56,.64,1);display:block}
+@keyframes tropBounce{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.end-title{font-family:'Fredoka One',cursive;font-size:34px;margin-bottom:8px}
+.score-breakdown{display:flex;justify-content:center;gap:16px;margin:20px 0;flex-wrap:wrap}
+.score-block{background:rgba(255,255,255,.07);border-radius:16px;padding:14px 20px;text-align:center;min-width:80px}
+.score-block-val{font-family:'Fredoka One',cursive;font-size:28px;line-height:1;margin-bottom:4px}
+.score-block-label{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:white;padding:11px 22px;border-radius:40px;font-size:13px;font-weight:800;z-index:999;transition:transform .4s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.floater{position:fixed;font-size:26px;pointer-events:none;z-index:999;animation:floatUp 1.2s ease-out forwards}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-110px) scale(1.5)}}
+.game-wrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:680px;overflow-y:auto;max-height:100vh;padding:10px 20px 20px;gap:0}
+@media(max-height:750px){body{overflow-y:auto;justify-content:flex-start;padding:10px 0}.screen{padding:10px}.char-emoji-big{font-size:44px}.big-btn{font-size:18px;padding:14px 32px}}
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+<div class="toast" id="toast">🎉</div>
+
+<!-- ── TITLE SCREEN ── -->
+<div class="screen active" id="screen-title">
+  <div class="game-logo">VoxLife</div>
+  <p class="game-tagline">🎙️ Speak English · Build Your Career · Change Your Life!</p>
+
+  <p style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px">Choose starting city:</p>
+  <div class="city-row">
+    <div class="city-pill selected" onclick="selectCity(this,'Mumbai')">🇮🇳 Mumbai</div>
+    <div class="city-pill" onclick="selectCity(this,'London')">🇬🇧 London</div>
+    <div class="city-pill locked">🇺🇸 New York 🔒</div>
+    <div class="city-pill locked">🇯🇵 Tokyo 🔒</div>
+  </div>
+
+  <div class="how-box">
+    <div style="font-size:26px">🎮</div>
+    <p style="font-size:14px;color:var(--muted);line-height:1.7;font-weight:600">
+      You start <strong style="color:var(--white)">unemployed with $0</strong>.<br>
+      Choose the best English reply in each situation.<br>
+      Your words <strong style="color:var(--yellow)">earn money, build reputation & unlock jobs!</strong>
+    </p>
+    <div style="display:flex;gap:14px;font-size:13px;font-weight:700;flex-wrap:wrap;justify-content:center;margin-top:4px">
+      <span style="color:var(--green)">✓ 8 Real Scenarios</span>
+      <span style="color:var(--blue)">✓ Voice or Click</span>
+      <span style="color:var(--yellow)">✓ Real Consequences</span>
+    </div>
+  </div>
+
+  <button class="big-btn btn-play" onclick="startGame()">🎮 Start Game!</button>
+</div>
+
+<!-- ── GAME SCREEN ── -->
+<div class="screen" id="screen-game" style="padding:0;">
+  <div class="game-wrap" id="game-wrap">
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-chip">💰 <span id="stat-money">$0</span></div>
+      <div class="stat-chip">⭐ <span id="stat-rep">0</span> Rep</div>
+      <div class="stat-chip">💼 <span id="stat-job">Unemployed</span></div>
+      <div class="stat-chip">📍 <span id="stat-city">Mumbai</span></div>
+    </div>
+
+    <div class="progress-dots" id="progress-dots"></div>
+
+    <div class="char-scene">
+      <div class="scene-location" id="scene-location">📍 Coffee Shop, Mumbai</div>
+      <div class="char-row">
+        <div class="char-emoji-big" id="char-emoji">👨‍💼</div>
+        <div class="char-info">
+          <div class="char-name-tag" id="char-name">Rohan</div>
+          <div class="char-job-tag" id="char-job">HR Manager · StartupX</div>
+          <div class="mood-badge mood-neutral" id="char-mood">😐 Neutral</div>
+        </div>
+      </div>
+      <div class="speech-bubble" id="ai-speech">Hello! I heard you are looking for a job. What makes you the right person for this role?</div>
+    </div>
+
+    <div class="choices-area" id="choices-area"></div>
+
+    <div class="voice-area" id="voice-area" style="display:none">
+      <div class="voice-transcript" id="voice-transcript">Press mic and speak your answer!</div>
+      <button class="mic-big" id="mic-btn" onclick="toggleListening()">🎙️</button>
+      <div class="voice-hint">Say A, B, C or D — or speak any part of your answer</div>
+    </div>
+
+    <div class="score-reveal" id="score-reveal">
+      <div class="score-label">Result</div>
+      <div class="score-big" id="score-big">+$500</div>
+      <div class="consequence-box" id="consequence-box">Nice answer!</div>
+      <button class="big-btn btn-play" style="font-size:16px;padding:12px 28px;margin-top:6px" onclick="nextRound()">Next Round →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── END SCREEN ── -->
+<div class="screen" id="screen-end">
+  <div class="end-card">
+    <span class="trophy-big" id="trophy-emoji">🏆</span>
+    <div class="end-title" id="end-title">Session Complete!</div>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="end-subtitle">You spoke your way through 8 real-life challenges!</p>
+    <div class="score-breakdown">
+      <div class="score-block"><div class="score-block-val" id="end-money" style="color:var(--yellow)">$0</div><div class="score-block-label">Earned</div></div>
+      <div class="score-block"><div class="score-block-val" id="end-rep" style="color:var(--blue)">0</div><div class="score-block-label">Reputation</div></div>
+      <div class="score-block"><div class="score-block-val" id="end-correct" style="color:var(--green)">0/8</div><div class="score-block-label">Best Answers</div></div>
+      <div class="score-block"><div class="score-block-val" id="end-job" style="color:var(--orange)">—</div><div class="score-block-label">Final Job</div></div>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:22px;font-weight:600" id="end-message">Keep speaking to unlock New York!</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="big-btn btn-play" onclick="restartGame()" style="font-size:18px;padding:14px 32px">🔄 Play Again</button>
+      <button class="big-btn btn-yellow" onclick="shareScore()" style="font-size:18px;padding:14px 32px">📤 Share</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// STARS
+const starsEl=document.getElementById('stars');
+for(let i=0;i<80;i++){const s=document.createElement('div');s.className='star';const sz=1+Math.random()*3;s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${1.5+Math.random()*3}s;animation-delay:${Math.random()*3}s`;starsEl.appendChild(s)}
+
+const SCENARIOS=[
+  {id:1,location:'☕ Coffee Shop, Mumbai',char:{emoji:'👨‍💼',name:'Rohan',job:'HR Manager · StartupX'},
+   ai:'"Hello! Tell me — what makes you the right person for this marketing job?"',
+   choices:[
+    {text:"Um... I don't know. I just need money.",q:'bad',score:0,mood:'angry'},
+    {text:"I am hardworking, I learn fast, and I'm really excited about this opportunity!",q:'good',score:75,mood:'happy'},
+    {text:"I have some experience. Maybe I can try.",q:'ok',score:30,mood:'neutral'},
+    {text:"My creative skills and dedication would bring real value to your team. I'm ready to start!",q:'best',score:100,mood:'happy'},
+   ],
+   outcomes:{best:{money:1000,rep:15,job:'Interview Booked 🎉',con:'🎉 Rohan loves your confidence! Callback interview scheduled!',cls:'con-good'},good:{money:500,rep:8,job:'Callback Likely',con:'😊 Solid answer! Rohan says he\'ll be in touch.',cls:'con-good'},ok:{money:0,rep:2,job:'Maybe Later',con:'😐 Okay, but not exciting. He\'ll keep your number.',cls:'con-ok'},bad:{money:0,rep:-5,job:'Rejected 😬',con:'😬 Ouch. Rohan lost interest. Choose words more carefully!',cls:'con-bad'}}
+  },
+  {id:2,location:'🏢 StartupX Office, Mumbai',char:{emoji:'👩‍💼',name:'Priya',job:'Team Lead · StartupX'},
+   ai:'"Welcome to the team! Everyone is listening. Please introduce yourself!"',
+   choices:[
+    {text:"Hi... I like things. Nice to meet you.",q:'bad',score:0,mood:'suspicious'},
+    {text:"Hello team! I'm so happy to join you. I love creative work and I'm here to help us grow!",q:'good',score:75,mood:'happy'},
+    {text:"Good morning! I'm Alex. I'm passionate about marketing and excited to learn from all of you!",q:'best',score:100,mood:'happy'},
+    {text:"Hello. I am the new person. I hope I do okay.",q:'ok',score:25,mood:'neutral'},
+   ],
+   outcomes:{best:{money:500,rep:20,job:'Marketing Assistant ⬆️',con:'🌟 Standing ovation! Your reputation jumps instantly!',cls:'con-good'},good:{money:200,rep:12,job:'Team Likes You',con:'👍 Great! Your teammates are smiling. Good start!',cls:'con-good'},ok:{money:0,rep:3,job:'Neutral Start',con:'😐 A little shy, but that\'s okay. Better next time!',cls:'con-ok'},bad:{money:0,rep:-8,job:'Awkward Moment 😅',con:'😅 Yikes... Priya looks worried. Work on those intros!',cls:'con-bad'}}
+  },
+  {id:3,location:'📞 Office Phone, Mumbai',char:{emoji:'😤',name:'Mr. Singh',job:'Angry Client · BigCorp'},
+   ai:'"This is UNACCEPTABLE! My order was supposed to arrive yesterday. I want answers NOW!"',
+   choices:[
+    {text:"It's not my fault. Talk to my manager.",q:'bad',score:0,mood:'angry'},
+    {text:"I completely understand your frustration. Let me personally fix this right now!",q:'best',score:100,mood:'neutral'},
+    {text:"Oh no, I'm so sorry! I don't know what happened...",q:'ok',score:20,mood:'suspicious'},
+    {text:"I sincerely apologize. I will resolve this within 2 hours and keep you updated.",q:'good',score:80,mood:'neutral'},
+   ],
+   outcomes:{best:{money:2000,rep:25,job:'Client Hero! 🦸',con:'🦸 Incredible! Mr. Singh calms down and gives you a bonus review!',cls:'con-good'},good:{money:800,rep:15,job:'Problem Solved',con:'✅ Professional and clear. Mr. Singh appreciates the action plan.',cls:'con-good'},ok:{money:0,rep:-3,job:'Client Still Upset',con:'😰 Sorry isn\'t enough without a solution. He\'s still frustrated.',cls:'con-ok'},bad:{money:-500,rep:-15,job:'Client Lost! 😱',con:'😱 He escalates to your boss. Client LOST + you get a warning!',cls:'con-bad'}}
+  },
+  {id:4,location:'🍽️ Restaurant, London',char:{emoji:'🧑‍🤝‍🧑',name:'Emma & James',job:'Business Partners · London'},
+   ai:'"Tell us — what exactly do you do, and what makes your work special?"',
+   choices:[
+    {text:"I'm in marketing. I do marketing stuff.",q:'bad',score:0,mood:'suspicious'},
+    {text:"I help companies tell better stories to grow their audience through smart digital campaigns!",q:'best',score:100,mood:'happy'},
+    {text:"I work at a startup in marketing. It's quite interesting.",q:'ok',score:28,mood:'neutral'},
+    {text:"I create data-driven strategies that connect brands with the right people at the right time!",q:'good',score:85,mood:'happy'},
+   ],
+   outcomes:{best:{money:3000,rep:30,job:'London Network Built 🇬🇧',con:'🇬🇧 Emma says "We NEED someone like you!" London contacts unlocked!',cls:'con-good'},good:{money:1500,rep:18,job:'Great Impression',con:'💼 Smart! James asks for your card. Excellent networking!',cls:'con-good'},ok:{money:100,rep:4,job:'Polite Nod',con:'🙂 They smile politely then move on. Be more specific!',cls:'con-ok'},bad:{money:0,rep:-5,job:'Forgettable 😐',con:'😐 They look confused and change the subject. Say less, mean more!',cls:'con-bad'}}
+  },
+  {id:5,location:'🎤 Board Room, London',char:{emoji:'👥',name:'Board of Directors',job:'Company Leadership · 8 People'},
+   ai:'"Show us your results. Why should we invest MORE in your marketing team?"',
+   choices:[
+    {text:"Well... the numbers are on the slide. You can see them.",q:'bad',score:0,mood:'angry'},
+    {text:"Our campaigns grew traffic by 60% and generated £50,000 in new revenue last quarter!",q:'good',score:80,mood:'happy'},
+    {text:"60% growth, £50K revenue, 4x ROI — more budget means even bigger results next quarter!",q:'best',score:100,mood:'happy'},
+    {text:"We did pretty well. Traffic went up and some sales happened.",q:'ok',score:18,mood:'neutral'},
+   ],
+   outcomes:{best:{money:5000,rep:40,job:'Senior Manager! ⬆️⬆️',con:'🚀 PROMOTED! The board is blown away! Senior Manager + £5K bonus!',cls:'con-good'},good:{money:2000,rep:22,job:'Raise Approved! 💰',con:'💰 Excellent! Board approves budget increase and gives you a raise!',cls:'con-good'},ok:{money:300,rep:5,job:'Budget Unchanged',con:'😑 "Keep up the work." No increase. Be more precise next time.',cls:'con-ok'},bad:{money:0,rep:-20,job:'Budget CUT 😱',con:'😱 Board is disappointed. Budget gets CUT and boss is NOT happy!',cls:'con-bad'}}
+  },
+  {id:6,location:'☕ Café, London',char:{emoji:'🧑‍🏫',name:'Marcus',job:'Executive Coach · Career Expert'},
+   ai:'"Quick test: You just made a serious mistake at work. What do you do next?"',
+   choices:[
+    {text:"I would blame the situation and hope nobody notices.",q:'bad',score:0,mood:'suspicious'},
+    {text:"I own it, apologize sincerely, and immediately create a plan to fix it and prevent it again.",q:'best',score:100,mood:'happy'},
+    {text:"I would say sorry and try to do better next time.",q:'ok',score:35,mood:'neutral'},
+    {text:"I admit the mistake, find the root cause, and focus all energy on the solution.",q:'good',score:85,mood:'happy'},
+   ],
+   outcomes:{best:{money:1000,rep:35,job:'Mentorship Unlocked! 🎓',con:'🎓 Marcus is IMPRESSED. He offers you FREE executive coaching!',cls:'con-good'},good:{money:500,rep:20,job:'Marcus Approves',con:'👏 Great mindset! Marcus agrees to monthly coaching sessions.',cls:'con-good'},ok:{money:0,rep:6,job:'Potential Seen',con:'🙂 "You\'re growing." He agrees to check in again.',cls:'con-ok'},bad:{money:0,rep:-10,job:'Mentorship Refused',con:'🙅 "That mindset will hold you back." No mentorship today.',cls:'con-bad'}}
+  },
+  {id:7,location:'📊 Video Call, New York',char:{emoji:'👩‍💻',name:'Lisa Chen',job:'CEO · Global Brand Inc.'},
+   ai:'"We\'d like to offer you the role. What salary are you expecting? Be specific."',
+   choices:[
+    {text:"Whatever you want to pay is fine. I just want the job.",q:'bad',score:0,mood:'suspicious'},
+    {text:"Based on market research, I believe $85,000 is a fair starting salary.",q:'good',score:80,mood:'neutral'},
+    {text:"Given my track record — 60% growth, two promotions, major client wins — I'm targeting $95,000.",q:'best',score:100,mood:'happy'},
+    {text:"I was thinking maybe $70,000? If that's okay with you...",q:'ok',score:25,mood:'neutral'},
+   ],
+   outcomes:{best:{money:9500,rep:45,job:'Global Brand Exec 🌎',con:'🌎 Lisa says YES instantly! $95K + stock options. NYC unlocked!',cls:'con-good'},good:{money:7000,rep:28,job:'$85K NYC Role 💼',con:'💼 Done! She respects your research. Contract signed at $85,000!',cls:'con-good'},ok:{money:4000,rep:10,job:'Lower Offer Accepted',con:'😬 She accepted too fast — you left $15K on the table. Know your worth!',cls:'con-ok'},bad:{money:2000,rep:-5,job:'Undervalued 😔',con:'😔 Lisa gives minimum. Lack of confidence costs you big.',cls:'con-bad'}}
+  },
+  {id:8,location:'🌍 Global Summit, Dubai',char:{emoji:'🌟',name:'World Leaders Panel',job:'International Summit · 500 Attendees'},
+   ai:'"The floor is yours. Inspire us — what is your message to young professionals everywhere?"',
+   choices:[
+    {text:"Um... work hard and good luck everyone.",q:'bad',score:0,mood:'suspicious'},
+    {text:"To every young professional: your voice is your most powerful tool. Speak clearly, listen deeply, and never stop learning!",q:'good',score:85,mood:'happy'},
+    {text:"Your background doesn't define you — your conversations do. Every word you speak builds the life you're living. Speak boldly!",q:'best',score:100,mood:'happy'},
+    {text:"Just believe in yourself and work every day. Dreams come true.",q:'ok',score:38,mood:'neutral'},
+   ],
+   outcomes:{best:{money:20000,rep:60,job:'GLOBAL LEADER 🏆',con:'🏆 STANDING OVATION! 500 people on their feet! You are a GLOBAL LEADER!',cls:'con-good'},good:{money:10000,rep:40,job:'International Speaker 🎤',con:'🎤 Amazing! You get invited to speak at 5 more events worldwide!',cls:'con-good'},ok:{money:3000,rep:15,job:'Solid Performance',con:'👏 Warm applause! Good, but not unforgettable. Keep pushing!',cls:'con-ok'},bad:{money:0,rep:-10,job:'Quiet Room 😬',con:'😬 Polite silence... A global stage deserves a global message!',cls:'con-bad'}}
+  }
+];
+
+let state={city:'Mumbai',money:0,rep:0,job:'Unemployed',round:0,correct:0,results:[],listening:false,recognition:null};
+
+function selectCity(el,city){
+  if(el.classList.contains('locked'))return;
+  document.querySelectorAll('.city-pill:not(.locked)').forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+  state.city=city;
+}
+
+function startGame(){
+  state={...state,money:0,rep:0,job:'Unemployed',round:0,correct:0,results:[]};
+  showScreen('screen-game');
+  buildDots();
+  updateStats();
+  loadRound();
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);
+  el.style.animation='none';
+  el.classList.add('active');
+  setTimeout(()=>{el.style.animation=''},10);
+}
+
+function buildDots(){
+  const d=document.getElementById('progress-dots');
+  d.innerHTML='';
+  for(let i=0;i<SCENARIOS.length;i++){
+    const dot=document.createElement('div');
+    dot.className='pdot'+(i===0?' current':'');
+    dot.id='pdot-'+i;
+    d.appendChild(dot);
+  }
+}
+
+function updateDots(){
+  for(let i=0;i<SCENARIOS.length;i++){
+    const d=document.getElementById('pdot-'+i);
+    if(!d)continue;
+    d.className='pdot';
+    if(i<state.round)d.classList.add(state.results[i]==='bad'?'fail':'done');
+    else if(i===state.round)d.classList.add('current');
+  }
+}
+
+function updateStats(){
+  document.getElementById('stat-money').textContent='$'+state.money.toLocaleString();
+  document.getElementById('stat-rep').textContent=state.rep;
+  document.getElementById('stat-job').textContent=state.job;
+  document.getElementById('stat-city').textContent=state.city;
+}
+
+function loadRound(){
+  if(state.round>=SCENARIOS.length){endGame();return;}
+  const s=SCENARIOS[state.round];
+  updateDots();
+  document.getElementById('scene-location').textContent=s.location;
+  document.getElementById('char-emoji').textContent=s.char.emoji;
+  document.getElementById('char-name').textContent=s.char.name;
+  document.getElementById('char-job').textContent=s.char.job;
+  document.getElementById('ai-speech').textContent=s.ai;
+  setMood('neutral');
+  const shuffled=[...s.choices].sort(()=>Math.random()-.5);
+  const area=document.getElementById('choices-area');
+  area.innerHTML='';
+  const letters=['A','B','C','D'];
+  shuffled.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML=`<span class="choice-letter">${letters[i]}</span>${c.text}`;
+    btn.dataset.q=c.q;btn.dataset.score=c.score;btn.dataset.mood=c.mood;
+    btn.onclick=()=>selectAnswer(btn,c,s);
+    area.appendChild(btn);
+  });
+  document.getElementById('score-reveal').classList.remove('show');
+  setupVoice(shuffled);
+  document.getElementById('game-wrap').scrollTop=0;
+}
+
+function setupVoice(choices){
+  const va=document.getElementById('voice-area');
+  const tr=document.getElementById('voice-transcript');
+  tr.textContent='Press mic and speak your answer!';
+  if('webkitSpeechRecognition' in window||'SpeechRecognition' in window){
+    va.style.display='flex';
+  } else {
+    va.style.display='none';
+  }
+}
+
+function toggleListening(){
+  state.listening?stopListening():startListening();
+}
+
+function startListening(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+  state.recognition=new SR();
+  state.recognition.continuous=false;
+  state.recognition.interimResults=true;
+  state.recognition.lang='en-US';
+  const tr=document.getElementById('voice-transcript');
+  const mb=document.getElementById('mic-btn');
+  state.recognition.onstart=()=>{state.listening=true;mb.classList.add('listening');mb.textContent='⏹️';tr.textContent='Listening...';};
+  state.recognition.onresult=(e)=>{
+    const text=Array.from(e.results).map(r=>r[0].transcript).join(' ').toLowerCase().trim();
+    tr.textContent='"'+text+'"';
+    if(e.results[0].isFinal){stopListening();matchVoice(text);}
+  };
+  state.recognition.onerror=()=>{stopListening();tr.textContent='Could not hear. Please click a choice!';};
+  state.recognition.onend=()=>stopListening();
+  state.recognition.start();
+}
+
+function stopListening(){
+  state.listening=false;
+  if(state.recognition){try{state.recognition.stop();}catch(e){}}
+  const mb=document.getElementById('mic-btn');
+  mb.classList.remove('listening');
+  mb.textContent='🎙️';
+}
+
+function matchVoice(text){
+  const btns=document.querySelectorAll('.choice-btn');
+  if(/\ba\b|option a|letter a/.test(text)){btns[0]&&btns[0].click();return;}
+  if(/\bb\b|option b|letter b/.test(text)){btns[1]&&btns[1].click();return;}
+  if(/\bc\b|option c|letter c/.test(text)){btns[2]&&btns[2].click();return;}
+  if(/\bd\b|option d|letter d/.test(text)){btns[3]&&btns[3].click();return;}
+  let best=null,bestSc=0;
+  btns.forEach(b=>{
+    const bt=b.textContent.toLowerCase();
+    const words=text.split(' ').filter(w=>w.length>3);
+    let m=0;words.forEach(w=>{if(bt.includes(w))m++;});
+    if(m>bestSc){bestSc=m;best=b;}
+  });
+  if(best&&bestSc>0)best.click();
+  else document.getElementById('voice-transcript').textContent='Not matched — click your choice!';
+}
+
+function selectAnswer(btn,choice,scenario){
+  document.querySelectorAll('.choice-btn').forEach(b=>{
+    b.classList.add('disabled');
+    if(b!==btn)b.style.opacity='.4';
+  });
+  const q=choice.q;
+  btn.classList.add(q==='bad'||q==='ok'?'wrong':'correct');
+  setMood(choice.mood);
+  stopListening();
+  const out=scenario.outcomes[q];
+  state.money+=out.money;
+  state.rep+=out.rep;
+  state.job=out.job||state.job;
+  if(q==='best'||q==='good')state.correct++;
+  state.results.push(q);
+  updateStats();
+  const rev=document.getElementById('score-reveal');
+  const sb=document.getElementById('score-big');
+  const cb=document.getElementById('consequence-box');
+  sb.textContent=out.money>0?'+$'+out.money.toLocaleString():out.money===0?'±$0':'-$'+Math.abs(out.money);
+  sb.style.color=q==='best'?'#f5a623':q==='good'?'#4ecb71':q==='ok'?'#4fc3f7':'#e74c6b';
+  cb.textContent=out.con;
+  cb.className='consequence-box '+out.cls;
+  rev.classList.add('show');
+  if(q==='best'||q==='good'){
+    spawnFloater(q==='best'?'🏆':'⭐',btn);
+    spawnFloater('💰',btn);
+    showToast('🎉 '+(q==='best'?'PERFECT ANSWER!':'Great answer!'),1800,'#4ecb71');
+  } else if(q==='bad'){
+    spawnFloater('💔',btn);
+    showToast('😬 Not the best choice... try again!',1800,'#e74c6b');
+  }
+  setTimeout(()=>rev.scrollIntoView({behavior:'smooth',block:'nearest'}),100);
+}
+
+function setMood(mood){
+  const el=document.getElementById('char-mood');
+  const m={happy:{cls:'mood-happy',lbl:'😊 Happy'},neutral:{cls:'mood-neutral',lbl:'😐 Neutral'},suspicious:{cls:'mood-suspicious',lbl:'🤔 Suspicious'},angry:{cls:'mood-angry',lbl:'😡 Angry'}};
+  const mm=m[mood]||m.neutral;
+  el.className='mood-badge '+mm.cls;
+  el.textContent=mm.lbl;
+}
+
+function nextRound(){
+  state.round++;
+  document.querySelectorAll('.choice-btn').forEach(b=>{b.classList.remove('disabled','correct','wrong');b.style.opacity='';});
+  loadRound();
+}
+
+function endGame(){
+  showScreen('screen-end');
+  const pct=state.correct/SCENARIOS.length;
+  let trophy='🥉',title='Good Start!',msg='Keep practicing to unlock New York! 🗽';
+  if(pct===1){trophy='🏆';title='PERFECT GAME! 🎉';msg='Absolutely flawless! You\'re a communication master!';}
+  else if(pct>=.75){trophy='🥇';title='Amazing Player!';msg='Outstanding speaking! Dubai is calling! 🌍';}
+  else if(pct>=.5){trophy='🥈';title='Great Job!';msg='Solid performance! London is your next stop! 🇬🇧';}
+  document.getElementById('trophy-emoji').textContent=trophy;
+  document.getElementById('end-title').textContent=title;
+  document.getElementById('end-money').textContent='$'+state.money.toLocaleString();
+  document.getElementById('end-rep').textContent=state.rep;
+  document.getElementById('end-correct').textContent=state.correct+'/'+SCENARIOS.length;
+  document.getElementById('end-job').textContent=state.job.split(' ')[0];
+  document.getElementById('end-message').textContent=msg;
+}
+
+function restartGame(){state.round=0;startGame();}
+
+function shareScore(){
+  const txt=`🎙️ I scored ${state.correct}/8 on VoxLife!\n💰 Earned $${state.money.toLocaleString()} · ⭐ ${state.rep} Rep\n💼 Final Job: ${state.job}\nCan you beat me? #VoxLife`;
+  if(navigator.share)navigator.share({title:'VoxLife Score',text:txt});
+  else navigator.clipboard.writeText(txt).then(()=>showToast('📋 Copied to clipboard!',2000,'#b388ff'));
+}
+
+function showToast(msg,dur=2000,col='#4ecb71'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=col;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+function spawnFloater(emoji,near){
+  const f=document.createElement('div');
+  f.className='floater';f.textContent=emoji;
+  const r=near?near.getBoundingClientRect():{left:window.innerWidth/2,top:window.innerHeight/2};
+  f.style.left=(r.left+Math.random()*60-20)+'px';
+  f.style.top=r.top+'px';
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(),1300);
+}
+</script>
+</body>
+</html>
